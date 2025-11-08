@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerShell GUI Builder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+```
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        background: #1e1e2e;
+        color: #cdd6f4;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .app {
+        display: grid;
+        grid-template-rows: 60px 1fr;
+        height: 100vh;
+    }
+
+    .header {
+        background: #313244;
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #45475a;
+    }
+
+    .header h1 {
+        font-size: 20px;
+        color: #cba6f7;
+    }
+
+    .header-buttons {
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-primary {
+        background: #89b4fa;
+        color: #1e1e2e;
+    }
+
+    .btn-primary:hover {
+        background: #74c7ec;
+        transform: translateY(-2px);
+    }
+
+    .btn-success {
+        background: #a6e3a1;
+        color: #1e1e2e;
+    }
+
+    .btn-success:hover {
+        background: #94e2d5;
+    }
+
+    .btn-danger {
+        background: #f38ba8;
+        color: #1e1e2e;
+    }
+
+    .main {
+        display: grid;
+        grid-template-columns: 250px 1fr 300px;
+        height: calc(100vh - 60px);
+        overflow: hidden;
+    }
+
+    .sidebar {
+        background: #313244;
+        border-right: 2px solid #45475a;
+        overflow-y: auto;
+        padding: 20px;
+    }
+
+    .sidebar-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #f9e2af;
+        margin-bottom: 15px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .control-item {
+        background: #45475a;
+        padding: 12px;
+        margin-bottom: 10px;
+        border-radius: 6px;
+        cursor: grab;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: all 0.2s;
+        user-select: none;
+    }
+
+    .control-item:hover {
+        background: #585b70;
+        transform: translateX(5px);
+    }
+
+    .control-item:active {
+        cursor: grabbing;
+    }
+
+    .control-icon {
+        font-size: 20px;
+    }
+
+    .canvas-container {
+        background: #1e1e2e;
+        overflow: auto;
+        padding: 20px;
+    }
+
+    .canvas {
+        background: #f5f5f5;
+        min-height: 600px;
+        min-width: 800px;
+        position: relative;
+        border-radius: 8px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .canvas-control {
+        position: absolute;
+        border: 2px solid transparent;
+        background: white;
+        cursor: move;
+        user-select: none;
+        transition: border-color 0.2s;
+    }
+
+    .canvas-control:hover {
+        border-color: #89b4fa;
+    }
+
+    .canvas-control.selected {
+        border-color: #f38ba8;
+        box-shadow: 0 0 0 3px rgba(243, 139, 168, 0.3);
+    }
+
+    .canvas-control-content {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: #333;
+        padding: 8px;
+        overflow: hidden;
+    }
+
+    .resize-handle {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: #f38ba8;
+        border: 2px solid white;
+        border-radius: 50%;
+    }
+
+    .resize-se {
+        bottom: -5px;
+        right: -5px;
+        cursor: nwse-resize;
+    }
+
+    .resize-sw {
+        bottom: -5px;
+        left: -5px;
+        cursor: nesw-resize;
+    }
+
+    .resize-ne {
+        top: -5px;
+        right: -5px;
+        cursor: nesw-resize;
+    }
+
+    .resize-nw {
+        top: -5px;
+        left: -5px;
+        cursor: nwse-resize;
+    }
+
+    .properties-panel {
+        background: #313244;
+        border-left: 2px solid #45475a;
+        padding: 20px;
+        overflow-y: auto;
+    }
+
+    .prop-group {
+        margin-bottom: 20px;
+    }
+
+    .prop-label {
+        font-size: 12px;
+        color: #bac2de;
+        margin-bottom: 6px;
+        display: block;
+        font-weight: 600;
+    }
+
+    .prop-input {
+        width: 100%;
+        padding: 10px;
+        background: #45475a;
+        border: 2px solid #585b70;
+        border-radius: 6px;
+        color: #cdd6f4;
+        font-size: 14px;
+    }
+
+    .prop-input:focus {
+        outline: none;
+        border-color: #89b4fa;
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.8);
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+    }
+
+    .modal.active {
+        display: flex;
+    }
+
+    .modal-content {
+        background: #313244;
+        border-radius: 12px;
+        max-width: 900px;
+        width: 100%;
+        max-height: 90vh;
+        overflow: auto;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .modal-header {
+        padding: 20px;
+        border-bottom: 2px solid #45475a;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-title {
+        font-size: 20px;
+        color: #cba6f7;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        color: #cdd6f4;
+        font-size: 28px;
+        cursor: pointer;
+        padding: 0;
+        width: 32px;
+        height: 32px;
+    }
+
+    .modal-body {
+        padding: 20px;
+    }
+
+    .code-preview {
+        background: #1e1e2e;
+        color: #cdd6f4;
+        padding: 20px;
+        border-radius: 8px;
+        font-family: 'Consolas', monospace;
+        font-size: 13px;
+        line-height: 1.6;
+        overflow: auto;
+        max-height: 500px;
+        white-space: pre;
+    }
+
+    .info-box {
+        background: #45475a;
+        border-left: 4px solid #89b4fa;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 13px;
+    }
+
+    @media (max-width: 1024px) {
+        .main {
+            grid-template-columns: 1fr;
+        }
+
+        .sidebar, .properties-panel {
+            display: none;
+        }
+
+        .sidebar.mobile-open, .properties-panel.mobile-open {
+            display: block;
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 100;
+        }
+    }
+
+    .mobile-toggle {
+        display: none;
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 99;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    @media (max-width: 1024px) {
+        .mobile-toggle {
+            display: flex;
+        }
+    }
+
+    .fab {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #89b4fa;
+        color: #1e1e2e;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .empty-state {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #999;
+    }
+
+    .empty-icon {
+        font-size: 64px;
+        margin-bottom: 20px;
+    }
+</style>
+```
+
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>🛠️ PowerShell GUI Builder</h1>
+            <div class="header-buttons">
+                <button class="btn btn-primary" onclick="app.exportScript()">⚡ Export Script</button>
+                <button class="btn btn-success" onclick="app.saveProject()">💾 Save</button>
+                <button class="btn" style="background: #585b70; color: #cdd6f4;" onclick="app.loadProject()">📂 Load</button>
+            </div>
+        </div>
+
+```
+    <div class="main">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-title">📦 Controls</div>
+            
+            <div class="control-item" draggable="true" data-type="Label">
+                <span class="control-icon">📝</span>
+                <span>Label</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="Button">
+                <span class="control-icon">🔘</span>
+                <span>Button</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="TextBox">
+                <span class="control-icon">📄</span>
+                <span>TextBox</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="CheckBox">
+                <span class="control-icon">☑️</span>
+                <span>CheckBox</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="ComboBox">
+                <span class="control-icon">▼</span>
+                <span>ComboBox</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="ListBox">
+                <span class="control-icon">☰</span>
+                <span>ListBox</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="Panel">
+                <span class="control-icon">📦</span>
+                <span>Panel</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="GroupBox">
+                <span class="control-icon">▭</span>
+                <span>GroupBox</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="TabControl">
+                <span class="control-icon">📑</span>
+                <span>TabControl</span>
+            </div>
+
+            <div class="control-item" draggable="true" data-type="ProgressBar">
+                <span class="control-icon">▬</span>
+                <span>ProgressBar</span>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <div class="canvas" id="canvas">
+                <div class="empty-state">
+                    <div class="empty-icon">🎨</div>
+                    <h3>Drag controls here to start building</h3>
+                    <p>Drag from the left panel to add controls</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="properties-panel" id="properties">
+            <div class="sidebar-title">⚙️ Properties</div>
+            <div id="propertiesContent">
+                <p style="color: #bac2de; font-size: 14px;">Select a control to edit properties</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mobile-toggle">
+    <button class="fab" onclick="app.toggleSidebar()">☰</button>
+    <button class="fab" onclick="app.toggleProperties()">⚙️</button>
+</div>
+
+<div class="modal" id="exportModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">⚡ PowerShell Script</h2>
+            <button class="modal-close" onclick="app.closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="info-box">
+                <strong>How to use:</strong><br>
+                1. Click "Download .ps1" below<br>
+                2. Right-click the file → Run with PowerShell<br>
+                3. Your GUI will appear!
+            </div>
+            <div class="code-preview" id="codePreview"></div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button class="btn btn-success" onclick="app.downloadScript()">💾 Download .ps1</button>
+                <button class="btn btn-primary" onclick="app.copyCode()">📋 Copy</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const app = {
+        controls: [],
+        selectedControl: null,
+        nextId: 1,
+        isDragging: false,
+        isResizing: false,
+        draggedType: null,
+        dragStartX: 0,
+        dragStartY: 0,
+        resizeHandle: null,
+
+        init() {
+            this.setupDragAndDrop();
+            this.setupCanvasEvents();
+            console.log('App initialized');
+        },
+
+        setupDragAndDrop() {
+            const items = document.querySelectorAll('.control-item');
+            items.forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    this.draggedType = e.target.closest('.control-item').dataset.type;
+                    console.log('Dragging:', this.draggedType);
+                });
+            });
+
+            const canvas = document.getElementById('canvas');
+            canvas.addEventListener('dragover', (e) => {
+                e.preventDefault();
+            });
+
+            canvas.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (this.draggedType) {
+                    const rect = canvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    this.addControl(this.draggedType, x, y);
+                    this.draggedType = null;
+                }
+            });
+        },
+
+        setupCanvasEvents() {
+            const canvas = document.getElementById('canvas');
+            
+            canvas.addEventListener('click', (e) => {
+                if (e.target === canvas) {
+                    this.selectControl(null);
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Delete' && this.selectedControl) {
+                    this.deleteControl(this.selectedControl.id);
+                }
+            });
+        },
+
+        addControl(type, x, y) {
+            const defaults = {
+                Label: { width: 100, height: 30, text: 'Label' },
+                Button: { width: 100, height: 35, text: 'Button' },
+                TextBox: { width: 200, height: 30, text: '' },
+                CheckBox: { width: 100, height: 25, text: 'CheckBox' },
+                ComboBox: { width: 150, height: 30, items: ['Item 1', 'Item 2'] },
+                ListBox: { width: 150, height: 100, items: ['Item 1', 'Item 2'] },
+                Panel: { width: 200, height: 150, backColor: '#e0e0e0' },
+                GroupBox: { width: 200, height: 150, text: 'GroupBox' },
+                TabControl: { width: 300, height: 200 },
+                ProgressBar: { width: 200, height: 25, value: 50 }
+            };
+
+            const control = {
+                id: this.nextId++,
+                type: type,
+                name: `${type.toLowerCase()}${this.nextId - 1}`,
+                x: Math.max(0, x - 50),
+                y: Math.max(0, y - 15),
+                ...defaults[type],
+                onClick: '',
+                onChange: ''
+            };
+
+            this.controls.push(control);
+            this.render();
+            this.selectControl(control);
+            console.log('Added control:', control);
+        },
+
+        render() {
+            const canvas = document.getElementById('canvas');
+            const emptyState = canvas.querySelector('.empty-state');
+            if (emptyState && this.controls.length > 0) {
+                emptyState.remove();
+            }
+
+            // Remove old controls
+            canvas.querySelectorAll('.canvas-control').forEach(el => el.remove());
+
+            // Render all controls
+            this.controls.forEach(control => {
+                const el = this.createControlElement(control);
+                canvas.appendChild(el);
+            });
+        },
+
+        createControlElement(control) {
+            const el = document.createElement('div');
+            el.className = 'canvas-control';
+            if (this.selectedControl && this.selectedControl.id === control.id) {
+                el.classList.add('selected');
+            }
+            el.dataset.id = control.id;
+            el.style.left = control.x + 'px';
+            el.style.top = control.y + 'px';
+            el.style.width = control.width + 'px';
+            el.style.height = control.height + 'px';
+
+            const content = document.createElement('div');
+            content.className = 'canvas-control-content';
+            content.innerHTML = this.renderControlPreview(control);
+            el.appendChild(content);
+
+            // Add resize handles if selected
+            if (this.selectedControl && this.selectedControl.id === control.id) {
+                ['nw', 'ne', 'sw', 'se'].forEach(pos => {
+                    const handle = document.createElement('div');
+                    handle.className = `resize-handle resize-${pos}`;
+                    handle.dataset.handle = pos;
+                    el.appendChild(handle);
+                });
+            }
+
+            // Click to select
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.selectControl(control);
+            });
+
+            // Drag to move
+            el.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('resize-handle')) {
+                    this.startResize(e, control, e.target.dataset.handle);
+                } else {
+                    this.startDrag(e, control);
+                }
+            });
+
+            return el;
+        },
+
+        renderControlPreview(control) {
+            const style = `background: ${control.backColor || 'white'}; color: #333; border: 1px solid #999; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 4px;`;
+
+            switch (control.type) {
+                case 'Label':
+                    return `<div style="${style}">${control.text || 'Label'}</div>`;
+                case 'Button':
+                    return `<button style="${style} cursor: pointer; font-weight: 600;">${control.text || 'Button'}</button>`;
+                case 'TextBox':
+                    return `<input type="text" value="${control.text || ''}" style="${style}" readonly>`;
+                case 'CheckBox':
+                    return `<label style="${style} justify-content: flex-start;"><input type="checkbox"> ${control.text || 'CheckBox'}</label>`;
+                case 'ComboBox':
+                    return `<select style="${style}"><option>${control.items?.[0] || 'Item 1'}</option></select>`;
+                case 'ListBox':
+                    return `<select multiple style="${style} height: 100%;">${(control.items || ['Item 1']).map(i => `<option>${i}</option>`).join('')}</select>`;
+                case 'Panel':
+                case 'GroupBox':
+                    return `<div style="${style} border: 2px solid #999;">${control.text || control.type}</div>`;
+                case 'TabControl':
+                    return `<div style="${style} flex-direction: column; align-items: stretch;"><div style="background: #ddd; padding: 5px;">Tab 1</div></div>`;
+                case 'ProgressBar':
+                    return `<progress value="${control.value || 50}" max="100" style="width: 90%;"></progress>`;
+                default:
+                    return `<div style="${style}">${control.type}</div>`;
+            }
+        },
+
+        startDrag(e, control) {
+            if (e.target.classList.contains('resize-handle')) return;
+            
+            this.isDragging = true;
+            this.dragStartX = e.clientX - control.x;
+            this.dragStartY = e.clientY - control.y;
+
+            const onMove = (e) => {
+                if (this.isDragging) {
+                    control.x = Math.max(0, e.clientX - this.dragStartX);
+                    control.y = Math.max(0, e.clientY - this.dragStartY);
+                    this.render();
+                    this.updateProperties();
+                }
+            };
+
+            const onUp = () => {
+                this.isDragging = false;
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
+
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        },
+
+        startResize(e, control, handle) {
+            e.stopPropagation();
+            this.isResizing = true;
+            this.resizeHandle = handle;
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startWidth = control.width;
+            const startHeight = control.height;
+            const startLeft = control.x;
+            const startTop = control.y;
+
+            const onMove = (e) => {
+                if (this.isResizing) {
+                    const dx = e.clientX - startX;
+                    const dy = e.clientY - startY;
+
+                    if (handle.includes('e')) {
+                        control.width = Math.max(30, startWidth + dx);
+                    }
+                    if (handle.includes('w')) {
+                        const newWidth = Math.max(30, startWidth - dx);
+                        control.x = startLeft + (startWidth - newWidth);
+                        control.width = newWidth;
+                    }
+                    if (handle.includes('s')) {
+                        control.height = Math.max(20, startHeight + dy);
+                    }
+                    if (handle.includes('n')) {
+                        const newHeight = Math.max(20, startHeight - dy);
+                        control.y = startTop + (startHeight - newHeight);
+                        control.height = newHeight;
+                    }
+
+                    this.render();
+                    this.updateProperties();
+                }
+            };
+
+            const onUp = () => {
+                this.isResizing = false;
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
+
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        },
+
+        selectControl(control) {
+            this.selectedControl = control;
+            this.render();
+            this.updateProperties();
+        },
+
+        updateProperties() {
+            const panel = document.getElementById('propertiesContent');
+            
+            if (!this.selectedControl) {
+                panel.innerHTML = '<p style="color: #bac2de; font-size: 14px;">Select a control to edit properties</p>';
+                return;
+            }
+
+            const c = this.selectedControl;
+            let html = `
+                <div class="prop-group">
+                    <label class="prop-label">Name</label>
+                    <input type="text" class="prop-input" value="${c.name}" onchange="app.updateProp('name', this.value)">
+                </div>
+
+                <div class="prop-group">
+                    <label class="prop-label">X Position</label>
+                    <input type="number" class="prop-input" value="${c.x}" onchange="app.updateProp('x', parseInt(this.value))">
+                </div>
+
+                <div class="prop-group">
+                    <label class="prop-label">Y Position</label>
+                    <input type="number" class="prop-input" value="${c.y}" onchange="app.updateProp('y', parseInt(this.value))">
+                </div>
+
+                <div class="prop-group">
+                    <label class="prop-label">Width</label>
+                    <input type="number" class="prop-input" value="${c.width}" onchange="app.updateProp('width', parseInt(this.value))">
+                </div>
+
+                <div class="prop-group">
+                    <label class="prop-label">Height</label>
+                    <input type="number" class="prop-input" value="${c.height}" onchange="app.updateProp('height', parseInt(this.value))">
+                </div>
+            `;
+
+            if (c.text !== undefined) {
+                html += `
+                    <div class="prop-group">
+                        <label class="prop-label">Text</label>
+                        <input type="text" class="prop-input" value="${c.text || ''}" onchange="app.updateProp('text', this.value)">
+                    </div>
+                `;
+            }
+
+            if (c.backColor !== undefined) {
+                html += `
+                    <div class="prop-group">
+                        <label class="prop-label">Background Color</label>
+                        <input type="color" class="prop-input" value="${c.backColor || '#e0e0e0'}" onchange="app.updateProp('backColor', this.value)">
+                    </div>
+                `;
+            }
+
+            if (c.type === 'Button') {
+                html += `
+                    <div class="prop-group">
+                        <label class="prop-label">OnClick Action</label>
+                        <select class="prop-input" onchange="app.updateProp('onClick', this.value)">
+                            <option value="">None</option>
+                            <option value="ShowMessage" ${c.onClick === 'ShowMessage' ? 'selected' : ''}>Show Message</option>
+                            <option value="CloseWindow" ${c.onClick === 'CloseWindow' ? 'selected' : ''}>Close Window</option>
+                            <option value="OpenFile" ${c.onClick === 'OpenFile' ? 'selected' : ''}>Open File Dialog</option>
+                        </select>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div style="margin-top: 20px;">
+                    <button class="btn btn-danger" style="width: 100%;" onclick="app.deleteControl(${c.id})">🗑️ Delete</button>
+                </div>
+            `;
+
+            panel.innerHTML = html;
+        },
+
+        updateProp(key, value) {
+            if (this.selectedControl) {
+                this.selectedControl[key] = value;
+                this.render();
+            }
+        },
+
+        deleteControl(id) {
+            this.controls = this.controls.filter(c => c.id !== id);
+            if (this.selectedControl && this.selectedControl.id === id) {
+                this.selectControl(null);
+            }
+            this.render();
+        },
+
+        exportScript() {
+            if (this.controls.length === 0) {
+                alert('Add some controls first!');
+                return;
+            }
+
+            const code = this.generatePowerShellScript();
+            document.getElementById('codePreview').textContent = code;
+            this.generatedCode = code;
+            document.getElementById('exportModal').classList.add('active');
+        },
+
+        generatePowerShellScript() {
+            const formWidth = Math.max(...this.controls.map(c => c.x + c.width), 500) + 40;
+            const formHeight = Math.max(...this.controls.map(c => c.y + c.height), 400) + 60;
+
+            let script = `# PowerShell GUI - Generated
+```
+
+# Created: ${new Date().toLocaleString()}
+
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+# Create Form
+
+$form = New-Object System.Windows.Forms.Form
+$form.Text = “My Tool”
+$form.Size = New-Object System.Drawing.Size(${formWidth}, ${formHeight})
+$form.StartPosition = “CenterScreen”
+$form.BackColor = [System.Drawing.Color]::White
+
+`;
+
+```
+            this.controls.forEach(control => {
+                script += this.generateControlCode(control);
+            });
+
+            script += `
+```
+
+# Show Form
+
+$form.ShowDialog() | Out-Null
+`;
+
+```
+            return script;
+        },
+
+        generateControlCode(c) {
+            const typeMap = {
+                Label: 'System.Windows.Forms.Label',
+                Button: 'System.Windows.Forms.Button',
+                TextBox: 'System.Windows.Forms.TextBox',
+                CheckBox: 'System.Windows.Forms.CheckBox',
+                ComboBox: 'System.Windows.Forms.ComboBox',
+                ListBox: 'System.Windows.Forms.ListBox',
+                Panel: 'System.Windows.Forms.Panel',
+                GroupBox: 'System.Windows.Forms.GroupBox',
+                TabControl: 'System.Windows.Forms.TabControl',
+                ProgressBar: 'System.Windows.Forms.ProgressBar'
+            };
+
+            let code = `# ${c.name} - ${c.type}\n`;
+            code += `$${c.name} = New-Object ${typeMap[c.type]}\n`;
+            code += `$${c.name}.Location = New-Object System.Drawing.Point(${c.x}, ${c.y})\n`;
+            code += `$${c.name}.Size = New-Object System.Drawing.Size(${c.width}, ${c.height})\n`;
+            code += `$${c.name}.Name = "${c.name}"\n`;
+
+            if (c.text !== undefined) {
+                code += `$${c.name}.Text = "${c.text}"\n`;
+            }
+
+            if (c.backColor) {
+                code += `$${c.name}.BackColor = [System.Drawing.ColorTranslator]::FromHtml("${c.backColor}")\n`;
+            }
+
+            // Add event handlers
+            if (c.onClick) {
+                code += `$${c.name}.Add_Click({\n`;
+                switch (c.onClick) {
+                    case 'ShowMessage':
+                        code += `    [System.Windows.Forms.MessageBox]::Show("Button clicked!", "Info")\n`;
+                        break;
+                    case 'CloseWindow':
+                        code += `    $form.Close()\n`;
+                        break;
+                    case 'OpenFile':
+                        code += `    $dialog = New-Object System.Windows.Forms.OpenFileDialog\n`;
+                        code += `    $dialog.ShowDialog() | Out-Null\n`;
+                        break;
+                }
+                code += `})\n`;
+            }
+
+            // Add items for ComboBox/ListBox
+            if (c.items && c.items.length > 0) {
+                c.items.forEach(item => {
+                    code += `$${c.name}.Items.Add("${item}") | Out-Null\n`;
+                });
+            }
+
+            if (c.type === 'ProgressBar' && c.value) {
+                code += `$${c.name}.Value = ${c.value}\n`;
+            }
+
+            code += `$form.Controls.Add($${c.name})\n\n`;
+
+            return code;
+        },
+
+        downloadScript() {
+            const blob = new Blob([this.generatedCode], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `gui-tool-${Date.now()}.ps1`;
+            a.click();
+            URL.revokeObjectURL(url);
+        },
+
+        copyCode() {
+            navigator.clipboard.writeText(this.generatedCode).then(() => {
+                alert('Code copied to clipboard!');
+            });
+        },
+
+        closeModal() {
+            document.getElementById('exportModal').classList.remove('active');
+        },
+
+        saveProject() {
+            const project = {
+                version: '1.0',
+                controls: this.controls,
+                nextId: this.nextId
+            };
+            const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `gui-project-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        },
+
+        loadProject() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const project = JSON.parse(e.target.result);
+                        this.controls = project.controls || [];
+                        this.nextId = project.nextId || 1;
+                        this.selectedControl = null;
+                        this.render();
+                        this.updateProperties();
+                        alert('Project loaded successfully!');
+                    } catch (err) {
+                        alert('Error loading project: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        },
+
+        toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('mobile-open');
+            document.getElementById('properties').classList.remove('mobile-open');
+        },
+
+        toggleProperties() {
+            document.getElementById('properties').classList.toggle('mobile-open');
+            document.getElementById('sidebar').classList.remove('mobile-open');
+        }
+    };
+
+    // Initialize app when page loads
+    document.addEventListener('DOMContentLoaded', () => {
+        app.init();
+    });
+</script>
+```
+
+</body>
+</html>
